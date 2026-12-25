@@ -44,6 +44,14 @@ input:focus{border-color:var(--accent)}
 .phone b{color:var(--text);font-size:16px}
 #orders .row{margin:0 16px 10px;padding:12px;border:1px solid var(--line);border-radius:14px}
 #orders button{border:0;border-radius:10px;padding:9px 12px;background:var(--soft);color:var(--accent);font-weight:800}
+.check{width:68px;height:68px;margin:0 auto 12px;border-radius:50%;background:#e3f6e8;color:#248a3d;font-size:36px;font-weight:800;display:flex;align-items:center;justify-content:center}
+.center{text-align:center}
+.center p{color:var(--sub);font-size:14px;margin-top:6px}
+.receipt{margin:18px 0;padding:6px 14px;border:2px dashed var(--line);border-radius:18px;background:var(--soft)}
+.receipt .row{border-bottom:1px dashed #dcb9cb}
+.receipt .row:last-child{border:0}
+.receipt b{text-align:right}
+.ghost{width:100%;margin-top:10px;padding:14px;border-radius:18px;border:2px solid var(--accent);background:#fff;color:var(--accent);font-size:15px;font-weight:800}
 </style>
 </head>
 <body>
@@ -67,12 +75,30 @@ input:focus{border-color:var(--accent)}
   </div>
 </div>
 
+<div class="modal" id="receipt">
+  <div class="body">
+    <div class="center"><div class="check">✓</div><h2>Buyurtmangiz qabul qilindi</h2>
+      <p>Tez orada menejerimiz siz bilan bog'lanadi.</p></div>
+    <div class="receipt" id="receiptBody"></div>
+    <button class="main" onclick="closeReceipt()">Do'konga qaytish</button>
+    <button class="ghost" id="receiptCancel">Buyurtmani bekor qilish</button>
+  </div>
+</div>
+
+<div class="modal" id="cancelled">
+  <div class="body">
+    <div class="center"><div class="check" style="background:#fde8e8;color:#c0262c">✕</div>
+      <h2>Buyurtmangiz bekor qilindi</h2><p id="cancelledId"></p></div>
+    <button class="main" style="margin-top:20px" onclick="closeCancelled()">Do'konga qaytish</button>
+  </div>
+</div>
+
 <script>
 // ===== 1. SOZLAMALAR =====
 const SHOP_NAME = "Demo Do'kon";
 const WEBHOOK_URL = ""; // n8n Production URL shu yerga
 
-// ===== 2. MAHSULOTLAR (rasm: images/ papkasidagi fayl) =====
+// ===== 2. MAHSULOTLAR (rasm: index.html yonidagi fayl) =====
 const products = [
   {id:1, cat:"Shirinliklar", name:"Medovik torti (1 kg)", price:95000, img:"medovik.jpg", icon:"🍰"},
   {id:2, cat:"Shirinliklar", name:"Shokoladli Trayfl (4 ta)", price:68000, img:"shokoladli.png", icon:"🍫"},
@@ -153,13 +179,26 @@ function cancelOrder(orderId) {
       const res = await fetch(WEBHOOK_URL, {method: "POST", headers: {"Content-Type": "application/json"},
         body: JSON.stringify({action: "cancel", orderId, initData: tg.initData})});
       if (!res.ok) throw new Error();
-      orders = orders.filter(o => o.id !== orderId); saveOrders();
-      alert("Buyurtma bekor qilindi.");
+      orders = orders.filter(o => o.id !== orderId); saveOrders(); closeReceipt();
+      $("cancelledId").textContent = "Buyurtma raqami: " + orderId;
+      $("cancelled").style.display = "flex";
     } catch (e) { alert("Bekor qilinmadi. Qayta urinib ko'ring."); }
   };
   const q = "Buyurtmani bekor qilasizmi?";
   tg?.isVersionAtLeast("6.2") ? tg.showConfirm(q, send) : send(confirm(q));
 }
+
+function showReceipt(id, items, sum, phone, address) {
+  const esc = s => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");
+  const row = (a, b) => `<div class="row"><span>${a}</span><b>${b}</b></div>`;
+  $("receiptBody").innerHTML = row("Buyurtma", id) + row("Sana", new Date().toLocaleString("ru-RU"))
+    + items.map(p => row(`${p.name} × ${p.qty}`, money(p.price * p.qty))).join("")
+    + row("<b>Jami</b>", money(sum)) + row("Telefon", phone) + row("Manzil", esc(address));
+  $("receiptCancel").onclick = () => cancelOrder(id);
+  $("receipt").style.display = "flex";
+}
+function closeCancelled() { $("cancelled").style.display = "none"; scrollTo(0, 0); }
+function closeReceipt() { $("receipt").style.display = "none"; scrollTo(0, 0); }
 
 async function submitOrder() {
   const phone = "+998" + $("phone").value.replace(/\D/g, ""), address = $("address").value.trim();
@@ -177,9 +216,9 @@ async function submitOrder() {
       body: JSON.stringify({action: "order", orderId, initData: tg.initData, items: lines().map(p => ({id: p.id, qty: p.qty})), phone, address})
     });
     if (!res.ok) throw new Error();
-    alert("Buyurtmangiz qabul qilindi. Menejer bog'lanadi.");
+    showReceipt(orderId, lines(), sum, phone, address);
     orders = [{id: orderId, sum}, ...orders].slice(0, 5); saveOrders();
-    cart = {}; closeModal(); render(); scrollTo(0, 0);
+    cart = {}; closeModal(); render();
   } catch (e) {
     alert("Buyurtma yuborilmadi. Internetni tekshirib, qayta urinib ko'ring.");
   } finally {
