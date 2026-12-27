@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Demo Do'kon</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#fff;--card:#fff;--text:#2b1630;--sub:#7d6b82;--accent:#b0185f;--soft:#fbe7f0;--line:#ece3ee}
+*{box-sizing:border-box;margin:0;padding:0;font-family:Manrope,-apple-system,Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
+body{background:var(--bg);color:var(--text);padding-bottom:110px}
+.header{position:relative;padding:34px 20px 44px;color:#fff;text-align:center;border-radius:0 0 34px 34px;
+background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48' fill='none' stroke='%23fff' stroke-opacity='.18' stroke-width='1.5'%3E%3Ccircle cx='0' cy='0' r='16'/%3E%3Ccircle cx='48' cy='0' r='16'/%3E%3Ccircle cx='0' cy='48' r='16'/%3E%3Ccircle cx='48' cy='48' r='16'/%3E%3Ccircle cx='24' cy='24' r='16'/%3E%3Ccircle cx='24' cy='24' r='3'/%3E%3C/svg%3E"),linear-gradient(135deg,#4a1259,#b0185f 58%,#f0664a)}
+.header h1{font-size:34px;margin:0 0 6px;text-shadow:0 2px 12px rgba(40,0,40,.35)}
+.header p{font-size:14px;font-weight:700;color:#ffe2b8}
+.search{display:block;width:calc(100% - 32px);margin:-24px auto 14px;position:relative;height:50px;box-shadow:0 10px 26px rgba(74,18,89,.2)}
+h2{font-size:20px}
+button{cursor:pointer;transition:transform .12s}
+button:active{transform:scale(.95)}
+input{width:100%;padding:13px 16px;border:1px solid var(--line);border-radius:14px;font-size:16px;background:var(--card);color:var(--text);outline:none}
+input:focus{border-color:var(--accent)}
+.cats{display:flex;gap:8px;overflow-x:auto;padding:4px 16px 16px;scrollbar-width:none}
+.cat{background:var(--card);padding:10px 18px;border-radius:99px;font-size:14px;font-weight:700;white-space:nowrap;border:0;color:var(--sub)}
+.cat.active{background:linear-gradient(135deg,#4a1259,#b0185f);color:#fff}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;padding:0 16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:8px 8px 10px;display:flex;flex-direction:column;justify-content:space-between}
+.img{aspect-ratio:1;border-radius:16px;background:var(--soft);display:flex;align-items:center;justify-content:center;font-size:64px;overflow:hidden;margin-bottom:10px}
+.img img{width:100%;height:100%;object-fit:cover}
+.title{font-size:14px;font-weight:700;line-height:1.35;padding:0 4px}
+.price{font-size:16px;font-weight:800;color:var(--accent);margin:6px 4px 10px}
+.btn,.qty{width:100%;height:40px;border:0;border-radius:13px;font-size:13px;font-weight:800;background:var(--soft);color:var(--text)}
+.qty{display:flex;justify-content:space-between;align-items:center;background:var(--accent);color:#fff;padding:0 6px}
+.qty button{background:none;border:0;color:#fff;font-size:22px;width:40px;height:40px}
+.bar{position:fixed;bottom:0;left:0;right:0;padding:12px 16px calc(16px + env(safe-area-inset-bottom));display:none;z-index:20}
+.main{width:100%;background:var(--accent);color:#fff;border:0;padding:16px;border-radius:18px;font-size:16px;font-weight:800;box-shadow:0 8px 24px rgba(176,24,95,.35)}
+.main:disabled{opacity:.5}
+.modal{display:none;position:fixed;inset:0;background:rgba(20,8,24,.55);z-index:30;align-items:flex-end}
+.body{background:var(--card);width:100%;border-radius:28px 28px 0 0;padding:22px 18px 32px;max-height:88vh;overflow-y:auto}
+.body label{font-size:13px;font-weight:700;color:var(--sub)}
+.body input{margin:6px 0 14px;background:var(--bg)}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:11px 0;font-size:14px;border-bottom:1px solid var(--line)}
+.phone{display:flex;align-items:center;gap:8px}
+.phone b{color:var(--text);font-size:16px}
+#orders .row{margin:0 16px 10px;padding:12px;border:1px solid var(--line);border-radius:14px}
+#orders button{border:0;border-radius:10px;padding:9px 12px;background:var(--soft);color:var(--accent);font-weight:800}
+.check{width:68px;height:68px;margin:0 auto 12px;border-radius:50%;background:#e3f6e8;color:#248a3d;font-size:36px;font-weight:800;display:flex;align-items:center;justify-content:center}
+.center{text-align:center}
+.center p{color:var(--sub);font-size:14px;margin-top:6px}
+.receipt{margin:18px 0;padding:6px 14px;border:2px dashed var(--line);border-radius:18px;background:var(--soft)}
+.receipt .row{border-bottom:1px dashed #dcb9cb}
+.receipt .row:last-child{border:0}
+.receipt b{text-align:right}
+.ghost{width:100%;margin-top:10px;padding:14px;border-radius:18px;border:2px solid var(--accent);background:#fff;color:var(--accent);font-size:15px;font-weight:800}
+.img,.title{cursor:pointer}
+.sheet{padding:0;position:relative}
+.gallery{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}
+.slide{flex:0 0 100%;aspect-ratio:1;max-height:46vh;scroll-snap-align:start;background:var(--soft);display:flex;align-items:center;justify-content:center;font-size:110px;overflow:hidden}
+.slide img{width:100%;height:100%;object-fit:contain}
+.thumbs{display:flex;gap:8px;padding:12px 18px 0;overflow-x:auto}
+.thumbs img{width:58px;height:58px;object-fit:cover;border-radius:12px;border:2px solid var(--line)}
+.thumbs img.on{border-color:var(--accent)}
+.info{padding:14px 18px}
+.info .price{font-size:24px;margin:6px 0 10px}
+.info p{font-size:14px;line-height:1.55;color:var(--text);font-weight:500;margin-bottom:8px}
+.close{position:absolute;top:12px;right:12px;width:38px;height:38px;border:0;border-radius:50%;background:#fff;color:#2b1630;font-size:18px;box-shadow:0 2px 10px rgba(0,0,0,.2);z-index:2}
+.foot{position:sticky;bottom:0;background:var(--card);padding:10px 18px 20px}
+.page{display:none;position:fixed;inset:0;z-index:25;background:var(--card);flex-direction:column}
+.pscroll{flex:1;overflow-y:auto}
+.page .close{position:fixed;left:12px;right:auto}
+.gwrap{position:relative}
+.page .slide{max-height:52vh}
+#counter{position:absolute;right:14px;bottom:12px;background:rgba(43,22,48,.7);color:#fff;font-size:12px;padding:4px 10px;border-radius:99px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.chips span{background:var(--soft);font-size:12px;font-weight:700;padding:6px 10px;border-radius:99px}
+.note{border:1px solid var(--line);border-radius:16px;padding:12px 14px;font-size:13px;line-height:1.9;margin:10px 0}
+details{border-bottom:1px solid var(--line)}
+summary{font-weight:800;padding:15px 0;cursor:pointer}
+details p{padding-bottom:12px}
+.more{display:flex;gap:10px;overflow-x:auto;padding-top:10px}
+.more div{flex:0 0 120px;font-size:12px;font-weight:700;cursor:pointer}
+.more .img{margin-bottom:6px;font-size:44px}
+.page .foot{display:flex;gap:10px;border-top:1px solid var(--line);padding:12px 14px calc(14px + env(safe-area-inset-bottom))}
+.step{display:flex;align-items:center;gap:6px;background:var(--soft);border-radius:18px;padding:0 6px}
+.step button{border:0;background:none;color:var(--text);font-size:22px;width:36px;height:44px}
+body{padding-bottom:170px;background:#faf7fb}
+.header{padding:22px 20px 42px;border-radius:0 0 28px 28px}
+.header h1{font-size:28px}
+.cats{gap:10px}
+.cat{background:none;padding:0;border-radius:0;flex:0 0 72px;font-size:11px;white-space:normal;color:var(--text)}
+.cat i{display:flex;align-items:center;justify-content:center;width:62px;height:62px;margin:0 auto 6px;border-radius:20px;background:#fff;border:2px solid var(--line);font-size:28px;font-style:normal}
+.cat.active{background:none;color:var(--accent)}
+.cat.active i{border-color:var(--accent);background:var(--soft)}
+.sec{display:flex;justify-content:space-between;align-items:center;padding:0 16px 12px}
+select{border:1px solid var(--line);border-radius:12px;padding:8px;background:#fff;color:var(--text);font-weight:700}
+.card{border:0;box-shadow:0 4px 16px rgba(74,18,89,.08)}
+.btn{background:var(--accent);color:#fff}
+nav{position:fixed;left:0;right:0;bottom:0;z-index:22;display:flex;background:#fff;border-top:1px solid var(--line);padding:8px 0 calc(8px + env(safe-area-inset-bottom))}
+nav button{flex:1;position:relative;border:0;background:none;color:var(--sub);font-size:11px;font-weight:800}
+nav button.on{color:var(--accent)}
+nav i{display:block;font-size:21px;font-style:normal}
+em{position:absolute;top:-3px;left:56%;background:var(--accent);color:#fff;font-size:10px;font-style:normal;border-radius:99px;padding:1px 6px}
+em:empty{display:none}
+.bar{bottom:66px;padding-bottom:10px}
+#ordersPage{display:none;position:fixed;inset:0;z-index:21;background:#faf7fb;overflow-y:auto;padding:22px 0 100px}
+#ordersPage h2{padding:0 16px 16px}
+#orders .row{background:#fff}
+.empty{text-align:center;padding:60px 20px;color:var(--sub);grid-column:1/-1}
+</style>
+</head>
+<body>
+<div class="header">
+  <h1 id="shopName"></h1>
+  <p>Shirinliklar va sovg'alar uyingizgacha</p>
+</div>
+<input class="search" id="search" placeholder="Mahsulot qidirish..." oninput="render()">
+<div class="cats" id="cats"></div>
+<div class="sec"><h2 id="secTitle"></h2><select id="sort" onchange="render()"><option value="">Saralash</option><option value="1">Avval arzon</option><option value="-1">Avval qimmat</option></select></div>
+<div class="grid" id="grid"></div>
+<div id="ordersPage"><h2>Buyurtmalarim</h2><div id="orders"></div></div>
+<nav>
+  <button id="navHome" class="on" onclick="go(false)"><i>🏠</i>Bosh sahifa</button>
+  <button onclick="openModal()"><i>🛒</i>Savatcha<em id="badge"></em></button>
+  <button id="navOrders" onclick="go(true)"><i>📦</i>Buyurtmalar</button>
+</nav>
+<div class="bar" id="bar"><button class="main" id="totalBtn" onclick="openModal()"></button></div>
+
+<div class="modal" id="modal">
+  <div class="body">
+    <div class="row"><h2>Buyurtma</h2><span onclick="closeModal()" style="font-size:22px">✕</span></div>
+    <div id="cartList"></div>
+    <label>Telefon raqamingiz<span class="phone"><b>+998</b><input type="tel" inputmode="numeric" id="phone" placeholder="99 123 45 67" oninput="this.value = formatPhone(this.value)"></span></label>
+    <label>Manzil<input id="address" placeholder="Chilonzor 5-kvartal, 12-uy"></label>
+    <button class="main" id="sendBtn" onclick="submitOrder()">Buyurtma berish</button>
+  </div>
+</div>
+
+<div class="modal" id="receipt">
+  <div class="body">
+    <div class="center"><div class="check">✓</div><h2>Buyurtmangiz qabul qilindi</h2>
+      <p>Tez orada menejerimiz siz bilan bog'lanadi.</p></div>
+    <div class="receipt" id="receiptBody"></div>
+    <button class="main" onclick="closeReceipt()">Do'konga qaytish</button>
+    <button class="ghost" id="receiptCancel">Buyurtmani bekor qilish</button>
+  </div>
+</div>
+
+<div class="modal" id="cancelled">
+  <div class="body">
+    <div class="center"><div class="check" style="background:#fde8e8;color:#c0262c">✕</div>
+      <h2>Buyurtmangiz bekor qilindi</h2><p id="cancelledId"></p></div>
+    <button class="main" style="margin-top:20px" onclick="closeCancelled()">Do'konga qaytish</button>
+  </div>
+</div>
+
+<div class="page" id="product">
+  <div class="pscroll" id="pscroll">
+    <button class="close" onclick="closeProduct()">←</button>
+    <div class="gwrap"><div class="gallery" id="gallery" onscroll="markThumb()"></div><span id="counter"></span></div>
+    <div class="thumbs" id="thumbs"></div>
+    <div class="info" id="info"></div>
+  </div>
+  <div class="foot">
+    <div class="step"><button onclick="setPick(-1)">−</button><b id="pick">1</b><button onclick="setPick(1)">+</button></div>
+    <button class="main" id="addBtn"></button>
+  </div>
+</div>
+
+<script>
+// ===== 1. SOZLAMALAR =====
+const SHOP_NAME = "Demo Do'kon";
+const WEBHOOK_URL = "https://accountability-plane-allied-zinc.trycloudflare.com/webhook/f864f80b-0a4f-4f99-9297-330bbca724ff"; // n8n Production URL
+
+// ===== 2. MAHSULOTLAR (rasm: index.html yonidagi fayl) =====
+const products = [
+  {id:1, cat:"Shirinliklar", name:"Medovik torti (1 kg)", price:95000, img:"medovik.jpg", icon:"🍰"},
+  {id:2, cat:"Shirinliklar", name:"Shokoladli Trayfl (4 ta)", price:68000, img:"shokoladli.png", icon:"🍫"},
+  {id:3, cat:"Shirinliklar", name:"Qulupnayli Chizkeyk", price:110000, img:"chizcake.jpg", icon:"🍓"},
+  {id:4, cat:"Texnika", name:"iPhone 18 Pro (256 GB)", price:18200000, img:"iphone 18.png", icon:"📱"},
+  {id:5, cat:"Konstovar", name:"Termos stakan (500 ml)", price:65000, img:"termiz.jpg", icon:"🥤"},
+  {id:6, cat:"Konstovar", name:"Sovg'a boks (katta)", price:120000, img:"sovga.png", icon:"🎁"},
+  {id:7, cat:"Sovg'alar", name:"Akvarium-nochnik", price:175000, img:"akvarium.jpg", icon:"🐠"},
+  {id:8, cat:"Sovg'alar", name:"LED tungi chiroq", price:85000, img:"chiroq.jpg", icon:"💡"}
+];
+
+// ===== TAVSIFLAR (DEMO ma'lumot: haqiqiy do'konda almashtiring) =====
+// b: yorliqlar, t: tavsif, s: xususiyatlar, d: yetkazish, k: saqlash / kafolat
+const cake = {d:"Toshkent bo'ylab 2-4 soatda", k:"0…+6 °C da, 72 soatgacha"};
+const item = {d:"Toshkent bo'ylab 1-2 kunda"};
+const details = {
+  1:{...cake, b:["1 kg","8-10 kishilik"], t:"Asalli yupqa qatlamlar va mayin smetanali krem. Bayram dasturxoni uchun klassik tanlov.", s:{Tarkibi:"un, asal, tuxum, sariyog', shakar, smetana", Allergenlar:"gluten, tuxum, sut", Diametri:"22 sm"}},
+  2:{...cake, b:["4 dona","Sovg'abop"], t:"Shokoladli biskvit va qaymoqli krem qatlamlari stakanchalarda.", s:{Tarkibi:"un, kakao, tuxum, qaymoq, shokolad, shakar", Allergenlar:"gluten, tuxum, sut, soya", Hajmi:"har biri 200 g"}},
+  3:{...cake, b:["1,2 kg","8 bo'lak"], t:"Qarsildoq asos, mayin krem-pishloq va qulupnayli qoplama.", s:{Tarkibi:"krem-pishloq, pechenye, sariyog', tuxum, shakar, qulupnay", Allergenlar:"gluten, tuxum, sut", Diametri:"20 sm"}},
+  4:{...item, b:["256 GB","A20 Pro","IP68"], t:"Kuchli A20 Pro chipi, 48 MP kamera tizimi va ravon 120 Hz gacha ekran.", s:{Ekran:"6,3 dyuym Super Retina XDR", Kamera:"48 MP", Xotira:"256 GB", "Og'irligi":"211 g", Ranglari:"Black, Silver, Glacier, Burgundy"}, k:"1 yil kafolat"},
+  5:{...item, b:["500 ml","Po'lat"], t:"Issiq va sovuq ichimlik haroratini uzoq saqlaydigan termos stakan.", s:{Materiali:"zanglamas po'lat", Hajmi:"500 ml", "Harorat saqlashi":"issiq 6 soat, sovuq 12 soat"}, k:"6 oy kafolat"},
+  6:{...item, b:["Katta","Tayyor sovg'a"], t:"Bayramga tayyor sovg'a to'plami chiroyli qutida.", s:{Ichida:"krujka, sham, shokolad, otkritka", "Quti o'lchami":"30 × 22 × 10 sm"}, k:"Quruq va salqin joyda saqlang"},
+  7:{...item, b:["USB","Bolalar xonasiga"], t:"Akvarium ko'rinishidagi, suzayotgan baliqchali tungi chiroq.", s:{Quvvati:"USB, 5 V", Balandligi:"25 sm", Yorug_ligi:"rang almashadi"}, k:"6 oy kafolat"},
+  8:{...item, b:["LED","3 rejim"], t:"Ko'zni charchatmaydigan yumshoq yorug'lik beradigan tungi chiroq.", s:{Quvvati:"USB, akkumulyator 1200 mAh", "Ishlash vaqti":"8 soatgacha", Rejimlar:"iliq, oq, neytral"}, k:"6 oy kafolat"}
+};
+
+// ===== QO'SHIMCHA RASMLAR (tovar id si bo'yicha) =====
+const extraImages = {
+  1: ["medovik 1.jpg", "medovik 2.jpg"],
+  2: ["shokoladli 1.jpg"],
+  3: ["chizcake 1.jpg", "chizcake 2.jpg"],
+  4: ["iphone 18 1.jpg"],
+  5: ["termiz 1.jpg"],
+  6: ["sovga 1.jpg"],
+  7: ["akvarium 1.jpg"],
+  8: ["chiroq 1.jpg"]
+};
+
+// ===== 3. KOD =====
+// +998, operator kodi va 7 ta raqam
+const PHONE_RE = /^\+998(20|33|50|55|70|77|80|87|88|90|91|92|93|94|95|97|98|99)\d{7}$/;
+const tg = window.Telegram?.WebApp;
+tg?.ready(); tg?.expand();
+const $ = id => document.getElementById(id);
+const money = n => n.toLocaleString("ru-RU") + " so'm";
+let activeCat = "Barchasi", cart = {};
+
+const lines = () => Object.entries(cart).map(([id, qty]) => ({...products.find(p => p.id == id), qty}));
+const total = () => lines().reduce((s, p) => s + p.price * p.qty, 0);
+
+const catIcons = {Barchasi:"✨", Shirinliklar:"🍰", Texnika:"📱", Konstovar:"✏️", "Sovg'alar":"🎁"};
+function go(isOrders) {
+  $("ordersPage").style.display = isOrders ? "block" : "none";
+  $("bar").style.visibility = isOrders ? "hidden" : "visible";
+  $("navOrders").classList.toggle("on", isOrders); $("navHome").classList.toggle("on", !isOrders);
+  if (!isOrders) scrollTo({top: 0, behavior: "smooth"});
+}
+function renderCats() {
+  $("cats").innerHTML = ["Barchasi", ...new Set(products.map(p => p.cat))]
+    .map(c => `<button class="cat ${c === activeCat ? "active" : ""}" onclick="setCat(this.dataset.c)" data-c="${c}"><i>${catIcons[c] || "🛍"}</i>${c}</button>`).join("");
+}
+function setCat(c) { activeCat = c; renderCats(); render(); }
+
+function render() {
+  const q = $("search").value.toLowerCase();
+  $("grid").innerHTML = products
+    .filter(p => (activeCat === "Barchasi" || p.cat === activeCat) && p.name.toLowerCase().includes(q))
+    .sort((a, b) => (a.price - b.price) * Number($("sort").value))
+    .map(p => `<div class="card"><div>
+      <div class="img" onclick="openProduct(${p.id})"><img src="${p.img}" loading="lazy" alt="" onerror="this.replaceWith('${p.icon}')"></div>
+      <div class="title" onclick="openProduct(${p.id})">${p.name}</div><div class="price">${money(p.price)}</div></div>
+      ${cart[p.id]
+        ? `<div class="qty"><button onclick="changeQty(${p.id},-1)">−</button><span>${cart[p.id]}</span><button onclick="changeQty(${p.id},1)">+</button></div>`
+        : `<button class="btn" onclick="changeQty(${p.id},1)">+ Savatchaga</button>`}
+    </div>`).join("") || `<p class="empty">Hech narsa topilmadi</p>`;
+  $("secTitle").textContent = activeCat === "Barchasi" ? "Barcha mahsulotlar" : activeCat;
+  const count = lines().reduce((s, p) => s + p.qty, 0);
+  $("bar").style.display = count ? "block" : "none";
+  $("badge").textContent = count || "";
+  $("totalBtn").textContent = `Savatcha (${count} ta): ${money(total())}`;
+}
+
+function changeQty(id, d) {
+  cart[id] = Math.min((cart[id] || 0) + d, 50);
+  if (cart[id] <= 0) delete cart[id];
+  render();
+}
+
+let openId = null;
+let pick = 1;
+function openProduct(id) {
+  openId = id; pick = 1;
+  const p = products.find(x => x.id === id), d = details[id];
+  const srcs = [p.img, ...(extraImages[id] || [])];
+  $("gallery").innerHTML = srcs.map((s, i) => `<div class="slide" data-i="${i}"><img src="${s}" alt="" onerror="dropImage(${i})"></div>`).join("");
+  $("thumbs").innerHTML = srcs.map((s, i) => `<img src="${s}" data-i="${i}" class="${i ? "" : "on"}" alt="" onclick="showImage(${i})" onerror="this.remove()">`).join("");
+  const more = products.filter(x => x.id !== id).sort((a, b) => (b.cat === p.cat) - (a.cat === p.cat)).slice(0, 4);
+  $("info").innerHTML = `<div class="price">${money(p.price)}</div><h2>${p.name}</h2><br>
+    <div class="chips">${d.b.map(x => `<span>${x}</span>`).join("")}</div>
+    <div class="note">🚚 ${d.d}<br>🛡 ${d.k}</div>
+    <details open><summary>Tavsif</summary><p>${d.t}</p></details>
+    <details><summary>Xususiyatlari</summary>${Object.entries(d.s).map(([k, v]) => `<div class="row"><span>${k.replace("_", "'")}</span><b style="text-align:right">${v}</b></div>`).join("")}</details>
+    <p style="margin-top:12px;font-size:12px">Demo ma'lumot</p>
+    <h2 style="margin-top:10px">Sizga yoqishi mumkin</h2>
+    <div class="more">${more.map(x => `<div onclick="openProduct(${x.id})"><span class="img"><img src="${x.img}" alt="" onerror="this.replaceWith('${x.icon}')"></span>${x.name}<br>${money(x.price)}</div>`).join("")}</div>`;
+  setPick(0);
+  $("product").style.display = "flex";
+  $("gallery").scrollLeft = 0; $("pscroll").scrollTop = 0;
+  markThumb();
+  if (tg?.isVersionAtLeast("6.1")) tg.BackButton.show();
+}
+function setPick(d) {
+  const p = products.find(x => x.id === openId);
+  pick = Math.max(1, Math.min(pick + d, 50));
+  $("pick").textContent = pick;
+  $("addBtn").textContent = `Savatchaga · ${money(p.price * pick)}`;
+  $("addBtn").onclick = () => {
+    changeQty(openId, pick);
+    $("addBtn").textContent = "✓ Qo'shildi · Savatchaga o'tish";
+    $("addBtn").onclick = () => { closeProduct(); openModal(); };
+  };
+}
+function dropImage(i) {
+  const slide = $("gallery").querySelector(`[data-i="${i}"]`);
+  if (!slide) return;
+  if ($("gallery").children.length === 1) slide.textContent = products.find(p => p.id === openId).icon;
+  else slide.remove();
+  markThumb();
+}
+function showImage(i) {
+  const slide = $("gallery").querySelector(`[data-i="${i}"]`);
+  if (slide) $("gallery").scrollTo({left: slide.offsetLeft - $("gallery").offsetLeft, behavior: "smooth"});
+}
+function markThumb() {
+  const g = $("gallery"), n = Math.round(g.scrollLeft / (g.clientWidth || 1)), s = g.children[n];
+  if (!s) return;
+  [...$("thumbs").children].forEach(t => t.classList.toggle("on", t.dataset.i === s.dataset.i));
+  $("counter").textContent = `${n + 1}/${g.children.length}`;
+}
+function closeProduct() {
+  $("product").style.display = "none";
+  if (tg?.isVersionAtLeast("6.1")) tg.BackButton.hide();
+}
+tg?.BackButton?.onClick(closeProduct);
+
+function openModal() {
+  if (!lines().length) return alert("Savatcha hozircha bo'sh.");
+  $("cartList").innerHTML = lines().map(p => `<div class="row"><span>${p.name} × ${p.qty}</span><b>${money(p.price * p.qty)}</b></div>`).join("")
+    + `<div class="row"><b>Jami</b><b>${money(total())}</b></div>`;
+  $("modal").style.display = "flex";
+}
+function closeModal() { $("modal").style.display = "none"; }
+
+// 991232456 -> 99 123 24 56
+function formatPhone(v) {
+  let d = v.replace(/\D/g, "");
+  if (d.length > 9 && d.startsWith("998")) d = d.slice(3);
+  d = d.slice(0, 9);
+  return [d.slice(0, 2), d.slice(2, 5), d.slice(5, 7), d.slice(7)].filter(Boolean).join(" ");
+}
+
+let orders = [];
+try { orders = JSON.parse(localStorage.getItem("orders")) || []; } catch (e) {}
+function saveOrders() {
+  try { localStorage.setItem("orders", JSON.stringify(orders)); } catch (e) {}
+  $("orders").innerHTML = orders.map(o => `<div class="row"><span>${o.id}<br><b>${money(o.sum)}</b></span><button onclick="cancelOrder('${o.id}')">Bekor qilish</button></div>`).join("") || `<p class="empty">📦<br>Hali buyurtma yo'q</p>`;
+}
+
+function cancelOrder(orderId) {
+  const send = async ok => {
+    if (!ok) return;
+    try {
+      const res = await fetch(WEBHOOK_URL, {method: "POST", headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({action: "cancel", orderId, initData: tg.initData})});
+      if (!res.ok) throw new Error();
+      orders = orders.filter(o => o.id !== orderId); saveOrders(); closeReceipt();
+      $("cancelledId").textContent = "Buyurtma raqami: " + orderId;
+      $("cancelled").style.display = "flex";
+    } catch (e) { alert("Bekor qilinmadi. Qayta urinib ko'ring."); }
+  };
+  const q = "Buyurtmani bekor qilasizmi?";
+  tg?.isVersionAtLeast("6.2") ? tg.showConfirm(q, send) : send(confirm(q));
+}
+
+function showReceipt(id, items, sum, phone, address) {
+  const esc = s => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");
+  const row = (a, b) => `<div class="row"><span>${a}</span><b>${b}</b></div>`;
+  $("receiptBody").innerHTML = row("Buyurtma", id) + row("Sana", new Date().toLocaleString("ru-RU"))
+    + items.map(p => row(`${p.name} × ${p.qty}`, money(p.price * p.qty))).join("")
+    + row("<b>Jami</b>", money(sum)) + row("Telefon", phone) + row("Manzil", esc(address));
+  $("receiptCancel").onclick = () => cancelOrder(id);
+  $("receipt").style.display = "flex";
+}
+function closeCancelled() { $("cancelled").style.display = "none"; scrollTo(0, 0); }
+function closeReceipt() { $("receipt").style.display = "none"; scrollTo(0, 0); }
+
+async function submitOrder() {
+  const phone = "+998" + $("phone").value.replace(/\D/g, ""), address = $("address").value.trim();
+  if (!PHONE_RE.test(phone)) return alert("Iltimos, to'g'ri telefon raqam kiriting. Masalan: +998 99 123 45 67");
+  if (!address) return alert("Iltimos, manzilni kiriting.");
+  if (!tg?.initData) return alert("Buyurtma berish uchun do'konni Telegram bot ichidan oching.");
+  if (!WEBHOOK_URL) return alert("Demo rejim: buyurtma yuborilmadi.");
+
+  $("sendBtn").disabled = true;
+  const orderId = "B" + Date.now().toString().slice(-8), sum = total();
+  try {
+    const res = await fetch(WEBHOOK_URL, {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({action: "order", orderId, initData: tg.initData, items: lines().map(p => ({id: p.id, qty: p.qty})), phone, address})
+    });
+    if (!res.ok) throw new Error();
+    showReceipt(orderId, lines(), sum, phone, address);
+    orders = [{id: orderId, sum}, ...orders].slice(0, 5); saveOrders();
+    cart = {}; closeModal(); render();
+  } catch (e) {
+    alert("Buyurtma yuborilmadi. Internetni tekshirib, qayta urinib ko'ring.");
+  } finally {
+    $("sendBtn").disabled = false;
+  }
+}
+
+$("shopName").textContent = document.title = SHOP_NAME;
+renderCats(); render(); saveOrders();
+</script>
+</body>
+</html>
