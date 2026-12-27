@@ -106,6 +106,7 @@ em:empty{display:none}
 #ordersPage h2{padding:0 16px 16px}
 #orders .row{background:#fff}
 .empty{text-align:center;padding:60px 20px;color:var(--sub);grid-column:1/-1}
+#orders .row{cursor:pointer}
 </style>
 </head>
 <body>
@@ -137,8 +138,8 @@ em:empty{display:none}
 
 <div class="modal" id="receipt">
   <div class="body">
-    <div class="center"><div class="check">✓</div><h2>Buyurtmangiz qabul qilindi</h2>
-      <p>Tez orada menejerimiz siz bilan bog'lanadi.</p></div>
+    <div class="center"><div class="check">✓</div><h2 id="receiptTitle"></h2>
+      <p id="receiptSub">Tez orada menejerimiz siz bilan bog'lanadi.</p></div>
     <div class="receipt" id="receiptBody"></div>
     <button class="main" onclick="closeReceipt()">Do'konga qaytish</button>
     <button class="ghost" id="receiptCancel">Buyurtmani bekor qilish</button>
@@ -226,6 +227,7 @@ const catIcons = {Barchasi:"✨", Shirinliklar:"🍰", Texnika:"📱", Konstovar
 function go(isOrders) {
   $("ordersPage").style.display = isOrders ? "block" : "none";
   $("bar").style.visibility = isOrders ? "hidden" : "visible";
+  if (isOrders) loadOrders();
   $("navOrders").classList.toggle("on", isOrders); $("navHome").classList.toggle("on", !isOrders);
   if (!isOrders) scrollTo({top: 0, behavior: "smooth"});
 }
@@ -333,40 +335,72 @@ function formatPhone(v) {
   return [d.slice(0, 2), d.slice(2, 5), d.slice(5, 7), d.slice(7)].filter(Boolean).join(" ");
 }
 
-let orders = [];
-try { orders = JSON.parse(localStorage.getItem("orders")) || []; } catch (e) {}
-function saveOrders() {
-  try { localStorage.setItem("orders", JSON.stringify(orders)); } catch (e) {}
-  $("orders").innerHTML = orders.map(o => `<div class="row"><span>${o.id}<br><b>${money(o.sum)}</b></span><button onclick="cancelOrder('${o.id}')">Bekor qilish</button></div>`).join("") || `<p class="empty">📦<br>Hali buyurtma yo'q</p>`;
+// ===== BUYURTMALAR (holat Google Sheets'dan keladi) =====
+let orders = [], loadError = false, openOrderId = null;
+const STATUS = {"Yangi":"🆕 Qabul qilindi", "Yo'lda":"🚚 Buyurtmangiz yo'lda...", "Yetkazildi":"✅ Buyurtmangiz yetkazib berilgan", "Bekor qilindi":"❌ Bekor qilingan"};
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const api = async data => {
+  const res = await fetch(WEBHOOK_URL, {method:"POST", headers:{"Content-Type":"application/json"},
+    body: JSON.stringify({...data, initData: tg.initData})});
+  if (!res.ok) throw new Error(res.status);
+  return res;
+};
+
+async function loadOrders() {
+  if (!tg?.initData || !WEBHOOK_URL) return renderOrders();
+  try {
+    const data = await (await api({action:"list"})).json();
+    if (!Array.isArray(data.orders)) throw new Error();
+    orders = data.orders; loadError = false;
+  } catch (e) { loadError = true; }
+  renderOrders();
+  if ($("receipt").style.display === "flex" && openOrderId) showReceipt(openOrderId);
+}
+
+function renderOrders() {
+  $("orders").innerHTML = (loadError ? `<p style="padding:0 16px 12px">⚠️ Holatni yangilab bo'lmadi.</p>` : "")
+    + (orders.map(o => `<div class="row" onclick="showReceipt('${esc(o.order_id)}')"><span><b>${esc(o.order_id)}</b> · ${money(Number(o.jami))}<br>${STATUS[o.holat] || esc(o.holat)}</span>${
+      o.holat === "Yangi" ? `<button onclick="event.stopPropagation();cancelOrder('${esc(o.order_id)}')">Bekor qilish</button>` : "<span>›</span>"}</div>`).join("")
+    || `<p class="empty">📦<br>Hali buyurtma yo'q</p>`);
+}
+
+function showReceipt(id, isNew) {
+  const o = orders.find(x => x.order_id === id);
+  if (!o) return;
+  openOrderId = id;
+  const row = (a, b) => `<div class="row"><span>${a}</span><b>${b}</b></div>`;
+  $("receiptTitle").textContent = isNew ? "Buyurtmangiz qabul qilindi" : "Buyurtma cheki";
+  $("receiptSub").textContent = isNew ? "Tez orada menejerimiz siz bilan bog'lanadi." : (STATUS[o.holat] || o.holat);
+  $("receiptBody").innerHTML = row("Buyurtma", esc(id)) + row("Sana", esc(o.sana))
+    + String(o.mahsulotlar).split(", ").map(x => `<div class="row"><span>${esc(x)}</span></div>`).join("")
+    + row("<b>Jami</b>", money(Number(o.jami))) + row("Telefon", esc(o.telefon)) + row("Manzil", esc(o.manzil))
+    + row("Holat", STATUS[o.holat] || esc(o.holat));
+  $("receiptCancel").style.display = o.holat === "Yangi" ? "block" : "none";
+  $("receiptCancel").onclick = () => cancelOrder(id);
+  $("receipt").style.display = "flex";
 }
 
 function cancelOrder(orderId) {
   const send = async ok => {
     if (!ok) return;
     try {
-      const res = await fetch(WEBHOOK_URL, {method: "POST", headers: {"Content-Type": "application/json"},
-        body: JSON.stringify({action: "cancel", orderId, initData: tg.initData})});
-      if (!res.ok) throw new Error();
-      orders = orders.filter(o => o.id !== orderId); saveOrders(); closeReceipt();
+      await api({action:"cancel", orderId});
+      const o = orders.find(x => x.order_id === orderId);
+      if (o) o.holat = "Bekor qilindi";
+      renderOrders(); closeReceipt();
       $("cancelledId").textContent = "Buyurtma raqami: " + orderId;
       $("cancelled").style.display = "flex";
-    } catch (e) { alert("Bekor qilinmadi. Qayta urinib ko'ring."); }
+    } catch (e) {
+      alert("Bekor qilib bo'lmadi. Buyurtma yo'lga chiqqan bo'lishi mumkin.");
+    }
+    loadOrders();
   };
   const q = "Buyurtmani bekor qilasizmi?";
   tg?.isVersionAtLeast("6.2") ? tg.showConfirm(q, send) : send(confirm(q));
 }
 
-function showReceipt(id, items, sum, phone, address) {
-  const esc = s => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");
-  const row = (a, b) => `<div class="row"><span>${a}</span><b>${b}</b></div>`;
-  $("receiptBody").innerHTML = row("Buyurtma", id) + row("Sana", new Date().toLocaleString("ru-RU"))
-    + items.map(p => row(`${p.name} × ${p.qty}`, money(p.price * p.qty))).join("")
-    + row("<b>Jami</b>", money(sum)) + row("Telefon", phone) + row("Manzil", esc(address));
-  $("receiptCancel").onclick = () => cancelOrder(id);
-  $("receipt").style.display = "flex";
-}
 function closeCancelled() { $("cancelled").style.display = "none"; scrollTo(0, 0); }
-function closeReceipt() { $("receipt").style.display = "none"; scrollTo(0, 0); }
+function closeReceipt() { $("receipt").style.display = "none"; openOrderId = null; }
 
 async function submitOrder() {
   const phone = "+998" + $("phone").value.replace(/\D/g, ""), address = $("address").value.trim();
@@ -384,8 +418,9 @@ async function submitOrder() {
       body: JSON.stringify({action: "order", orderId, initData: tg.initData, items: lines().map(p => ({id: p.id, qty: p.qty})), phone, address})
     });
     if (!res.ok) throw new Error();
-    showReceipt(orderId, lines(), sum, phone, address);
-    orders = [{id: orderId, sum}, ...orders].slice(0, 5); saveOrders();
+    orders.unshift({order_id: orderId, sana: new Date().toLocaleString("ru-RU"), jami: sum, telefon: phone, manzil: address, holat: "Yangi",
+      mahsulotlar: lines().map(p => `• ${p.name} × ${p.qty}`).join(", ")});
+    renderOrders(); showReceipt(orderId, true);
     cart = {}; closeModal(); render();
   } catch (e) {
     alert("Buyurtma yuborilmadi. Internetni tekshirib, qayta urinib ko'ring.");
@@ -395,7 +430,8 @@ async function submitOrder() {
 }
 
 $("shopName").textContent = document.title = SHOP_NAME;
-renderCats(); render(); saveOrders();
+renderCats(); render(); loadOrders();
+document.addEventListener("visibilitychange", () => { if (!document.hidden) loadOrders(); });
 </script>
 </body>
 </html>
