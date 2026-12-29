@@ -107,6 +107,8 @@ em:empty{display:none}
 #orders .row{background:#fff}
 .empty{text-align:center;padding:60px 20px;color:var(--sub);grid-column:1/-1}
 #orders .row{cursor:pointer}
+.cat i{overflow:hidden}
+.cat i img{width:100%;height:100%;object-fit:cover}
 </style>
 </head>
 <body>
@@ -170,7 +172,7 @@ em:empty{display:none}
 <script>
 // ===== 1. SOZLAMALAR =====
 const SHOP_NAME = "Demo Do'kon";
-const WEBHOOK_URL = "https://accountability-plane-allied-zinc.trycloudflare.com/webhook/f864f80b-0a4f-4f99-9297-330bbca724ff"; // n8n Production URL
+const WEBHOOK_URL = "https://pointing-heavily-builds-honey.trycloudflare.com/webhook/f864f80b-0a4f-4f99-9297-330bbca724ff"; // n8n Production URL
 
 // ===== 2. MAHSULOTLAR (rasm: index.html yonidagi fayl) =====
 const products = [
@@ -224,6 +226,7 @@ const lines = () => Object.entries(cart).map(([id, qty]) => ({...products.find(p
 const total = () => lines().reduce((s, p) => s + p.price * p.qty, 0);
 
 const catIcons = {Barchasi:"✨", Shirinliklar:"🍰", Texnika:"📱", Konstovar:"✏️", "Sovg'alar":"🎁"};
+const catImages = {Barchasi:"barchasi.jpg", Shirinliklar:"shirinliklar.jpg", Texnika:"texnika.jpg", Konstovar:"konstovar.jfif", "Sovg'alar":"sovgalar.jfif"};
 function go(isOrders) {
   $("ordersPage").style.display = isOrders ? "block" : "none";
   $("bar").style.visibility = isOrders ? "hidden" : "visible";
@@ -233,7 +236,7 @@ function go(isOrders) {
 }
 function renderCats() {
   $("cats").innerHTML = ["Barchasi", ...new Set(products.map(p => p.cat))]
-    .map(c => `<button class="cat ${c === activeCat ? "active" : ""}" onclick="setCat(this.dataset.c)" data-c="${c}"><i>${catIcons[c] || "🛍"}</i>${c}</button>`).join("");
+    .map(c => `<button class="cat ${c === activeCat ? "active" : ""}" onclick="setCat(this.dataset.c)" data-c="${c}"><i><img src="${catImages[c]}" alt="" onerror="this.replaceWith(catIcons[this.dataset.k] || '🛍')" data-k="${esc(c)}"></i>${c}</button>`).join("");
 }
 function setCat(c) { activeCat = c; renderCats(); render(); }
 
@@ -357,10 +360,24 @@ async function loadOrders() {
   if ($("receipt").style.display === "flex" && openOrderId) showReceipt(openOrderId);
 }
 
+let hidden = [];
+try { hidden = JSON.parse(localStorage.getItem("hiddenOrders")) || []; } catch (e) {}
+function hideOrder(id) {
+  const done = ok => {
+    if (!ok) return;
+    hidden.push(id);
+    try { localStorage.setItem("hiddenOrders", JSON.stringify(hidden)); } catch (e) {}
+    renderOrders();
+  };
+  const q = "Buyurtmani ro'yxatdan o'chirasizmi?";
+  tg?.isVersionAtLeast("6.2") ? tg.showConfirm(q, done) : done(confirm(q));
+}
+
 function renderOrders() {
   $("orders").innerHTML = (loadError ? `<p style="padding:0 16px 12px">⚠️ Holatni yangilab bo'lmadi.</p>` : "")
-    + (orders.map(o => `<div class="row" onclick="showReceipt('${esc(o.order_id)}')"><span><b>${esc(o.order_id)}</b> · ${money(Number(o.jami))}<br>${STATUS[o.holat] || esc(o.holat)}</span>${
-      o.holat === "Yangi" ? `<button onclick="event.stopPropagation();cancelOrder('${esc(o.order_id)}')">Bekor qilish</button>` : "<span>›</span>"}</div>`).join("")
+    + (orders.filter(o => !hidden.includes(o.order_id)).map(o => `<div class="row" onclick="showReceipt('${esc(o.order_id)}')"><span><b>${esc(o.order_id)}</b> · ${money(Number(o.jami))}<br>${STATUS[o.holat] || esc(o.holat)}</span>${
+      o.holat === "Yangi" ? `<button onclick="event.stopPropagation();cancelOrder('${esc(o.order_id)}')">Bekor qilish</button>` : ["Yetkazildi", "Bekor qilindi"].includes(o.holat)
+        ? `<button aria-label="O'chirish" onclick="event.stopPropagation();hideOrder('${esc(o.order_id)}')">🗑️</button>` : "<span>›</span>"}</div>`).join("")
     || `<p class="empty">📦<br>Hali buyurtma yo'q</p>`);
 }
 
