@@ -278,7 +278,7 @@ function openProduct(id) {
     <div class="chips">${d.b.map(x => `<span>${x}</span>`).join("")}</div>
     <div class="note">🚚 ${d.d}<br>🛡 ${d.k}</div>
     <details open><summary>Tavsif</summary><p>${d.t}</p></details>
-    <details><summary>Xususiyatlari</summary>${Object.entries(d.s).map(([k, v]) => `<div class="row"><span>${k.replace("_", "'")}</span><b style="text-align:right">${v}</b></div>`).join("")}</details>
+    <details open><summary>Xususiyatlari</summary>${Object.entries(d.s).map(([k, v]) => `<div class="row"><span>${k.replace("_", "'")}</span><b style="text-align:right">${v}</b></div>`).join("")}</details>
     <p style="margin-top:12px;font-size:12px">Demo ma'lumot</p>
     <h2 style="margin-top:10px">Sizga yoqishi mumkin</h2>
     <div class="more">${more.map(x => `<div onclick="openProduct(${x.id})"><span class="img"><img src="${x.img}" alt="" onerror="this.replaceWith('${x.icon}')"></span>${x.name}<br>${money(x.price)}</div>`).join("")}</div>`;
