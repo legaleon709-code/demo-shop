@@ -175,7 +175,7 @@ const SHOP_NAME = "Demo Do'kon";
 const WEBHOOK_URL = "https://pointing-heavily-builds-honey.trycloudflare.com/webhook/f864f80b-0a4f-4f99-9297-330bbca724ff"; // n8n Production URL
 
 // ===== 2. MAHSULOTLAR (rasm: index.html yonidagi fayl) =====
-const products = [
+let products = [
   {id:1, cat:"Shirinliklar", name:"Medovik torti (1 kg)", price:95000, img:"medovik.jpg", icon:"🍰"},
   {id:2, cat:"Shirinliklar", name:"Shokoladli Trayfl (4 ta)", price:68000, img:"shokoladli.png", icon:"🍫"},
   {id:3, cat:"Shirinliklar", name:"Qulupnayli Chizkeyk", price:110000, img:"chizcake.jpg", icon:"🍓"},
@@ -276,10 +276,10 @@ function openProduct(id) {
   const more = products.filter(x => x.id !== id).sort((a, b) => (b.cat === p.cat) - (a.cat === p.cat)).slice(0, 4);
   $("info").innerHTML = `<div class="price">${money(p.price)}</div><h2>${p.name}</h2><br>
     <div class="chips">${d.b.map(x => `<span>${x}</span>`).join("")}</div>
-    <div class="note">🚚 ${d.d}<br>🛡 ${d.k}</div>
+    ${d.d ? `<div class="note">🚚 ${d.d}<br>🛡 ${d.k}</div>` : ""}
     <details open><summary>Tavsif</summary><p>${d.t}</p></details>
     <details open><summary>Xususiyatlari</summary>${Object.entries(d.s).map(([k, v]) => `<div class="row"><span>${k.replace("_", "'")}</span><b style="text-align:right">${v}</b></div>`).join("")}</details>
-    <p style="margin-top:12px;font-size:12px">Demo ma'lumot</p>
+    ${d.d ? `<p style="margin-top:12px;font-size:12px">Demo ma'lumot</p>` : ""}
     <h2 style="margin-top:10px">Sizga yoqishi mumkin</h2>
     <div class="more">${more.map(x => `<div onclick="openProduct(${x.id})"><span class="img"><img src="${x.img}" alt="" onerror="this.replaceWith('${x.icon}')"></span>${x.name}<br>${money(x.price)}</div>`).join("")}</div>`;
   setPick(0);
@@ -349,12 +349,36 @@ const api = async data => {
   return res;
 };
 
+// ===== TOVARLAR (Google Sheets: Mahsulotlar) =====
+function applyProducts(rows) {
+  if (!Array.isArray(rows) || !rows.some(r => r.id && r.nomi)) return; // zaxira ro'yxat qoladi
+  const clean = v => String(v ?? "").replace(/[<>]/g, "").replace(/"/g, "”").trim();
+  const list = v => clean(v).split(",").map(x => x.trim()).filter(Boolean);
+  const icons = {Shirinliklar:"🍰", Texnika:"📱", Konstovar:"✏️", "Sovg'alar":"🎁"};
+  const active = rows.filter(r => Number(r.id) && r.nomi && !/^yo/i.test(clean(r.mavjud)));
+  products = active.map(r => ({id: Number(r.id), cat: clean(r.kategoriya) || "Boshqa", name: clean(r.nomi),
+    price: Number(String(r.narxi).replace(/\D/g, "")), img: clean(r.rasm), icon: icons[clean(r.kategoriya)] || "🛍"}));
+  active.forEach(r => {
+    const id = Number(r.id), s = {};
+    clean(r.xususiyatlar).split("|").forEach(x => {
+      const i = x.indexOf(":");
+      if (i > 0) s[x.slice(0, i).trim()] = x.slice(i + 1).trim();
+    });
+    details[id] = {b: [], t: clean(r.tavsif), s};
+    extraImages[id] = list(r.qoshimcha_rasmlar);
+  });
+  Object.keys(cart).forEach(id => { if (!products.some(p => p.id == id)) delete cart[id]; });
+  if (activeCat !== "Barchasi" && !products.some(p => p.cat === activeCat)) activeCat = "Barchasi";
+  renderCats(); render();
+}
+
 async function loadOrders() {
   if (!tg?.initData || !WEBHOOK_URL) return renderOrders();
   try {
     const data = await (await api({action:"list"})).json();
     if (!Array.isArray(data.orders)) throw new Error();
     orders = data.orders; loadError = false;
+    applyProducts(data.products);
   } catch (e) { loadError = true; }
   renderOrders();
   if ($("receipt").style.display === "flex" && openOrderId) showReceipt(openOrderId);
